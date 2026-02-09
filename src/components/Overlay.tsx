@@ -184,58 +184,6 @@ export function Overlay() {
 
             {/* Footer Area */}
             <div className="w-full bg-black/60 backdrop-blur-lg border-t border-white/10 pointer-events-auto">
-                {/* Waveform Progress Bar */}
-                {tracks.length > 0 && (
-                    <div
-                        className="relative w-full h-24 cursor-pointer group flex items-center px-4 gap-1"
-                        onClick={handleSeek}
-                    >
-                        {/* Playhead Line */}
-                        <div
-                            className="absolute top-0 bottom-0 w-0.5 bg-white z-20 shadow-[0_0_10px_white]"
-                            style={{ left: `${progress * 100}%` }}
-                        />
-
-                        {/* Pseudo-Waveform Bars */}
-                        {waveformBars.map((h, i) => {
-                            const pct = i / waveformBars.length;
-                            const isTransitionZone = pct < 0.15 || pct > 0.85;
-                            const passed = pct < progress;
-
-                            // Color Logic
-                            let barColor = 'bg-zinc-800'; // Default base (Non-active body)
-
-                            if (passed) {
-                                // Active / Passed
-                                if (isTransitionZone) {
-                                    barColor = 'bg-cyan-400 shadow-[0_0_10px_#22d3ee]'; // Active Transition (Blue Glow)
-                                } else {
-                                    barColor = 'bg-orange-500'; // Active Body (Orange)
-                                }
-                            } else {
-                                // Future / Non-active
-                                if (isTransitionZone) {
-                                    barColor = 'bg-zinc-600'; // Future Transition (Lighter Gray)
-                                }
-                            }
-
-                            return (
-                                <div
-                                    key={i}
-                                    className={`flex-1 rounded-full transition-all duration-75 ${barColor}`}
-                                    style={{
-                                        height: `${h * 100}%`,
-                                        opacity: passed ? 1 : 0.5
-                                    }}
-                                />
-                            );
-                        })}
-
-                        {/* Hover/Interaction Overlay */}
-                        <div className="absolute inset-0 bg-white/5 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-                    </div>
-                )}
-
                 {/* Footer Controls & Title */}
                 <div className="flex items-center justify-between px-8 py-6">
                     {/* Title Display */}

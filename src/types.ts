@@ -29,12 +29,14 @@ export interface DJStateInterface {
     currentTrackId: string | null;
     nextTrackId: string | null;
     isPlaying: boolean;
+    masterVolume: number;
 
     // Actions
     addTracks: (files: File[]) => void;
     updateTrack: (id: string, updates: Partial<Track>) => void;
     removeTrack: (id: string) => void;
     setPlaying: (playing: boolean) => void;
+    setMasterVolume: (volume: number) => void;
     playNext: () => void;
     sortPlaylist: () => void;
 }

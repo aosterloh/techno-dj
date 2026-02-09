@@ -2,12 +2,17 @@ import { useEffect, useRef } from 'react';
 import { useStore } from '../store/useStore';
 import { MetadataExtractor } from '../audio/MetadataExtractor';
 import { BeatDetector } from '../audio/BeatDetector';
+import { djEngine } from '../audio/DJEngine';
 import * as Tone from 'tone';
 
 export function TrackProcessor() {
     const tracks = useStore((state) => state.tracks);
     const updateTrack = useStore((state) => state.updateTrack);
+    const sortPlaylist = useStore((state) => state.sortPlaylist);
+    const setPlaying = useStore((state) => state.setPlaying);
+    const isPlaying = useStore((state) => state.isPlaying);
     const processingRef = useRef<Set<string>>(new Set());
+    const hasAutoPlayedRef = useRef(false);
 
     useEffect(() => {
         const processTracks = async () => {
@@ -20,7 +25,7 @@ export function TrackProcessor() {
                 processingRef.current.add(track.id);
 
                 try {
-                    // 1. Extract Metadata
+                    // 1. Extract Metadata (ID3 tags)
                     const { metadata } = await MetadataExtractor.extract(track.file);
 
                     // Update metadata
@@ -51,10 +56,30 @@ export function TrackProcessor() {
                 // Small delay to yield to main thread if needed (though await does this)
                 await new Promise(r => setTimeout(r, 100));
             }
+
+            // Check if all tracks are ready and autoplay if needed
+            const allReady = tracks.length > 0 && tracks.every(t => t.status === 'ready' || t.status === 'error');
+            const hasReadyTracks = tracks.some(t => t.status === 'ready');
+
+            if (allReady && hasReadyTracks && !isPlaying && !hasAutoPlayedRef.current) {
+                hasAutoPlayedRef.current = true;
+
+                // Sort by BPM
+                sortPlaylist();
+
+                // Wait a bit for sort to complete
+                setTimeout(async () => {
+                    // Start playback
+                    await Tone.start();
+                    djEngine.play();
+                    setPlaying(true);
+                    console.log('[TrackProcessor] Auto-playing first track after analysis complete');
+                }, 500);
+            }
         };
 
         processTracks();
-    }, [tracks, updateTrack]);
+    }, [tracks, updateTrack, sortPlaylist, setPlaying, isPlaying]);
 
     return null;
 }

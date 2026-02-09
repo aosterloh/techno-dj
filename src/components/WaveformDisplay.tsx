@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { useStore } from '../store/useStore';
 import { djEngine } from '../audio/DJEngine';
 
@@ -7,25 +7,8 @@ export function WaveformDisplay() {
     const isPlaying = useStore((state) => state.isPlaying);
     const currentTrackId = useStore((state) => state.currentTrackId);
     const tracks = useStore((state) => state.tracks);
-    const [isFastForwarding, setIsFastForwarding] = useState(false);
-
-    // Handle mouse down for fast-forward
-    const handleMouseDown = () => {
-        if (!isPlaying) return;
-        setIsFastForwarding(true);
-        djEngine.setPlaybackRate(10); // 10x speed
-    };
-
-    // Handle mouse up to stop fast-forward
-    const handleMouseUp = () => {
-        if (!isPlaying) return;
-        setIsFastForwarding(false);
-        djEngine.setPlaybackRate(1); // Normal speed
-    };
 
     useEffect(() => {
-        if (!isPlaying) return;
-
         const canvas = canvasRef.current;
         if (!canvas) return;
 
@@ -75,11 +58,18 @@ export function WaveformDisplay() {
                 const trackBY = height * 0.05;
 
                 if (isInTransition) {
-                    // During transition: both tracks scroll together
+                    // During transition: both tracks scroll together at SAME BPM (Track A's BPM)
+                    // Both tracks are playing at Track A's tempo, so use Track A's barDuration
                     const nextTrackTime = transitionProgress * (nextTrack.analysis.last16BarsStartTime - nextTrack.analysis.firstBarStartTime);
-                    const nextBarDuration = 60 / nextTrack.analysis.bpm * 4;
-                    const nextTotalBars = Math.floor((nextTrack.analysis.lastBarEndTime - nextTrack.analysis.firstBarStartTime) / nextBarDuration);
-                    drawDeck(ctx, 'B', nextTrack, 0, trackBY, width, trackHeight, nextTrackTime, nextBarDuration, nextTotalBars, true, false);
+
+                    // IMPORTANT: Use Track A's barDuration for synchronized bar alignment
+                    const syncedBarDuration = barDuration; // Same as Track A
+
+                    // Calculate total bars based on Track B's duration but Track A's BPM
+                    const nextTrackDuration = nextTrack.analysis.lastBarEndTime - nextTrack.analysis.firstBarStartTime;
+                    const nextTotalBars = Math.floor(nextTrackDuration / syncedBarDuration);
+
+                    drawDeck(ctx, 'B', nextTrack, 0, trackBY, width, trackHeight, nextTrackTime, syncedBarDuration, nextTotalBars, true, false);
                 } else {
                     // Waiting: show first 16 bars centered, waveform extends to the right
                     const nextBarDuration = 60 / nextTrack.analysis.bpm * 4;
@@ -295,17 +285,9 @@ export function WaveformDisplay() {
                 ref={canvasRef}
                 width={1920}
                 height={384}
-                className="w-full h-full cursor-pointer"
+                className="w-full h-full"
                 style={{ imageRendering: 'auto' }}
-                onMouseDown={handleMouseDown}
-                onMouseUp={handleMouseUp}
-                onMouseLeave={handleMouseUp}
             />
-            {isFastForwarding && (
-                <div className="absolute top-4 left-1/2 transform -translate-x-1/2 bg-red-600 text-white px-4 py-2 rounded-lg font-bold">
-                    ⏩ FAST FORWARD 10X
-                </div>
-            )}
         </div>
     );
 }

@@ -2,13 +2,14 @@ import { useRef, useState } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
 import { djEngine } from '../audio/DJEngine';
-import { Html } from '@react-three/drei';
+import { useStore } from '../store/useStore';
 
 export function VolumeKnob() {
     const knobRef = useRef<THREE.Group>(null);
-    const [volume, setVolume] = useState(1.0); // 0.0 to 1.0
+    const setMasterVolume = useStore((state: any) => state.setMasterVolume);
+    const masterVolume = useStore((state: any) => state.masterVolume);
     const [isDragging, setIsDragging] = useState(false);
-    const { camera, gl } = useThree();
+    const { gl } = useThree();
 
     // Handle mouse interaction
     const handlePointerDown = (e: any) => {
@@ -28,10 +29,10 @@ export function VolumeKnob() {
 
         // Calculate volume based on vertical mouse movement
         const delta = -e.movementY * 0.01;
-        const newVolume = Math.max(0, Math.min(1, volume + delta));
-        setVolume(newVolume);
+        const newVolume = Math.max(0, Math.min(1, masterVolume + delta));
+        setMasterVolume(newVolume);
 
-        // Update master volume (you'll need to add this to DJEngine)
+        // Update audio engine
         if (djEngine.setMasterVolume) {
             djEngine.setMasterVolume(newVolume);
         }
@@ -40,7 +41,7 @@ export function VolumeKnob() {
     // Rotate knob based on volume
     useFrame(() => {
         if (knobRef.current) {
-            const rotation = (volume - 0.5) * Math.PI * 1.5; // -135° to +135°
+            const rotation = (masterVolume - 0.5) * Math.PI * 1.5; // -135° to +135°
             knobRef.current.rotation.z = rotation;
         }
     });
@@ -63,7 +64,7 @@ export function VolumeKnob() {
                 const radius = 1.8;
                 const x = Math.cos(angle + Math.PI / 2) * radius;
                 const y = Math.sin(angle + Math.PI / 2) * radius;
-                const isActive = i / 10 <= volume;
+                const isActive = i / 10 <= masterVolume;
 
                 return (
                     <mesh key={i} position={[x, y, 0.1]}>
@@ -119,22 +120,6 @@ export function VolumeKnob() {
                     />
                 </mesh>
             </group>
-
-            {/* Volume percentage label */}
-            <Html position={[0, -2.5, 0]} center>
-                <div style={{
-                    color: '#ffffff',
-                    fontSize: '24px',
-                    fontWeight: 'bold',
-                    fontFamily: 'monospace',
-                    textAlign: 'center',
-                    textShadow: '0 0 10px rgba(0,0,0,0.8)',
-                    pointerEvents: 'none',
-                    userSelect: 'none'
-                }}>
-                    {Math.round(volume * 100)}%
-                </div>
-            </Html>
         </group>
     );
 }

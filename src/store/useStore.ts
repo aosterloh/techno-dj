@@ -7,6 +7,7 @@ export const useStore = create<DJStateInterface>((set, get) => ({
     currentTrackId: null,
     nextTrackId: null,
     isPlaying: false,
+    masterVolume: 1.0, // Start at 100% volume
 
     addTracks: (files: File[]) => {
         const newTracks: Track[] = files.map((file) => ({
@@ -38,6 +39,8 @@ export const useStore = create<DJStateInterface>((set, get) => ({
     },
 
     setPlaying: (playing) => set({ isPlaying: playing }),
+
+    setMasterVolume: (volume: number) => set({ masterVolume: volume }),
 
     playNext: () => {
         // Logic to move next -> current is handled essentially by re-evaluating the queue

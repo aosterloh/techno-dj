@@ -62,6 +62,7 @@ export function Sun() {
     const meshRef = useRef<Mesh>(null);
     const currentTrackId = useStore((state) => state.currentTrackId);
     const tracks = useStore((state) => state.tracks);
+    const masterVolume = useStore((state) => state.masterVolume);
     const currentTrack = tracks.find((t) => t.id === currentTrackId);
 
     // Use fixed params unless we want to vary magma intensity
@@ -75,8 +76,15 @@ export function Sun() {
             meshRef.current.rotation.y += delta * 0.1;
 
             const level = djEngine.getAudioLevel();
-            const scale = 1 + (level * 0.3);
-            meshRef.current.scale.setScalar(scale);
+
+            // Base scale from volume: 0% = 0.3 (planet size), 100% = 1.0 (full sun)
+            const volumeScale = 0.3 + (masterVolume * 0.7);
+
+            // Audio reactive pulse on top of volume scale
+            const audioPulse = level * 0.3;
+            const finalScale = volumeScale + audioPulse;
+
+            meshRef.current.scale.setScalar(finalScale);
 
             // Check transition state
             const isTrans = djEngine.getTransitionProgress() > 0;
