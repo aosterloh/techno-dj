@@ -115,6 +115,29 @@ export function Overlay() {
                     <h1 className="text-4xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-blue-400 to-purple-600 hidden md:block">
                         TECHNO GALAXY
                     </h1>
+                    {tracks.length > 0 && (
+                        <button
+                            onClick={() => {
+                                if (isPlaying) {
+                                    djEngine.pause();
+                                    useStore.getState().setPlaying(false);
+                                } else {
+                                    if (currentTrackId) {
+                                        // Resume if paused
+                                        djEngine.resume();
+                                        useStore.getState().setPlaying(true);
+                                    } else {
+                                        // Start from beginning
+                                        handlePlay();
+                                    }
+                                }
+                            }}
+                            className="bg-white/10 hover:bg-white/20 p-2 rounded-lg backdrop-blur text-white transition"
+                            title={isPlaying ? "Pause" : "Play"}
+                        >
+                            {isPlaying ? <Pause size={24} /> : <Play size={24} />}
+                        </button>
+                    )}
                 </div>
 
                 <label className="flex items-center gap-2 bg-white/10 hover:bg-white/20 px-4 py-2 rounded-lg cursor-pointer backdrop-blur transition text-white">

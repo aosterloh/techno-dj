@@ -9,9 +9,9 @@ export interface TrackAnalysis {
     bpm: number;
     offset: number; // Time of first beat in seconds
     firstBarStartTime: number;
+    lastBarStartTime: number;
     lastBarEndTime: number;
-    last16BarsStartTime: number;
-    last8BarsStartTime: number; // NEW: 8-bar transition point
+    last16BarsStartTime: number; // 16-bar transition point
     duration: number;
 }
 

@@ -7,14 +7,19 @@ class DJEngine {
     private crossfader: Tone.CrossFade | null = null;
     private meter: Tone.Meter | null = null;
     private trackStartTimes: Map<string, number> = new Map();
+    private masterVolume: Tone.Volume | null = null;
 
     constructor() { }
 
     async init() {
         await Tone.start();
 
+        if (!this.masterVolume) {
+            this.masterVolume = new Tone.Volume(0).toDestination();
+        }
+
         if (!this.crossfader) {
-            this.crossfader = new Tone.CrossFade(0).toDestination();
+            this.crossfader = new Tone.CrossFade(0).connect(this.masterVolume);
         }
 
         if (!this.meter) {
@@ -31,6 +36,21 @@ class DJEngine {
         if (!this.meter) return 0;
         const level = this.meter.getValue();
         return typeof level === 'number' ? Tone.dbToGain(level) : 0;
+    }
+
+    setMasterVolume(volume: number) {
+        if (!this.masterVolume) return;
+        // Convert 0-1 to decibels (-60dB to 0dB)
+        const db = volume === 0 ? -Infinity : Tone.gainToDb(volume);
+        this.masterVolume.volume.rampTo(db, 0.1);
+    }
+
+    pause() {
+        Tone.Transport.pause();
+    }
+
+    resume() {
+        Tone.Transport.start();
     }
 
     async loadTrack(track: Track) {
@@ -98,7 +118,7 @@ class DJEngine {
             // Calculate next start time (8-bar transition)
             // transportTime advances by the solo duration (before transition starts)
             if (track.analysis) {
-                const mixPointCS = track.analysis.last8BarsStartTime;
+                const mixPointCS = track.analysis.last16BarsStartTime;
                 const startPointCS = track.analysis.firstBarStartTime;
                 const soloDuration = mixPointCS - startPointCS;
                 transportTime += soloDuration;
@@ -121,7 +141,7 @@ class DJEngine {
         if (!track.analysis || !this.crossfader) return;
 
         const player = await this.loadTrack(track);
-        const { firstBarStartTime, last8BarsStartTime, lastBarEndTime, bpm } = track.analysis;
+        const { firstBarStartTime, last16BarsStartTime, lastBarEndTime, bpm } = track.analysis;
 
         const isChannelA = index % 2 === 0;
         const channel = isChannelA ? this.crossfader.a : this.crossfader.b;
@@ -145,8 +165,8 @@ class DJEngine {
 
         // Handle Mix Out / Transition (8 bars)
         if (nextTrack && nextTrack.analysis) {
-            const mixStartTime = startTime + (last8BarsStartTime - firstBarStartTime);
-            const mixDuration = lastBarEndTime - last8BarsStartTime;
+            const mixStartTime = startTime + (last16BarsStartTime - firstBarStartTime);
+            const mixDuration = lastBarEndTime - last16BarsStartTime;
 
             console.log(`[DJEngine] 8-bar Transition for ${track.metadata.title}:`);
             console.log(` - Mix Start Time: ${mixStartTime}s`);
@@ -317,14 +337,14 @@ class DJEngine {
             // We should just re-apply automation.
 
             // Check if we are in transition zone (8 bars)
-            const mixOutStart = track.analysis.last8BarsStartTime;
-            // In scheduleTrack we used: mixStartTime = startTime + (last8BarsStartTime - firstBarStartTime)
-            // analysis.last8BarsStartTime is time in file.
+            const mixOutStart = track.analysis.last16BarsStartTime;
+            // In scheduleTrack we used: mixStartTime = startTime + (last16BarsStartTime - firstBarStartTime)
+            // analysis.last16BarsStartTime is time in file.
             // startTime is Transport time when track started.
-            // So Transport Mix Start = startTime + (track.analysis.last8BarsStartTime - track.analysis.firstBarStartTime)
+            // So Transport Mix Start = startTime + (track.analysis.last16BarsStartTime - track.analysis.firstBarStartTime)
 
-            const mixStartTime = startTime + (track.analysis.last8BarsStartTime - track.analysis.firstBarStartTime);
-            const mixDuration = track.analysis.lastBarEndTime - track.analysis.last8BarsStartTime;
+            const mixStartTime = startTime + (track.analysis.last16BarsStartTime - track.analysis.firstBarStartTime);
+            const mixDuration = track.analysis.lastBarEndTime - track.analysis.last16BarsStartTime;
 
             const tracks = useStore.getState().tracks;
             const currentIndex = tracks.findIndex(t => t.id === currentId);
@@ -446,7 +466,7 @@ class DJEngine {
         const time = Tone.Transport.seconds;
         const relativeTime = time - startTime;
 
-        const mixOutStart = track.analysis.last8BarsStartTime - track.analysis.firstBarStartTime;
+        const mixOutStart = track.analysis.last16BarsStartTime - track.analysis.firstBarStartTime;
         const mixOutEnd = track.analysis.lastBarEndTime - track.analysis.firstBarStartTime;
 
         if (relativeTime < mixOutStart) return 0;

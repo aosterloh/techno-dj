@@ -30,27 +30,25 @@ export class BeatDetector {
         // Last 16 bars start index
         const last16BarsStartIndex = Math.max(0, totalBars - 16);
 
-        // Last 8 bars start index (NEW: for 8-bar transitions)
-        const last8BarsStartIndex = Math.max(0, totalBars - 8);
-
-        // Duration of track effectively ends at the last bar end
+        // Calculate key timing points
+        const firstBarStartTime = offset + barDuration; // Skip first bar
+        const lastBarStartIndex = totalBars - 1;
+        const lastBarStartTime = offset + (lastBarStartIndex * barDuration);
         const lastBarEndTime = offset + (totalBars * barDuration);
 
-        // Start detection of last 16 bars
+        // Calculate 16-bar transition point (last 16 bars)
         const last16BarsStartTime = offset + (last16BarsStartIndex * barDuration);
 
-        // Start detection of last 8 bars (NEW)
-        const last8BarsStartTime = offset + (last8BarsStartIndex * barDuration);
-
-        const firstBarStartTime = offset;
+        console.log(`[BeatDetector] Detected ${totalBars} bars at ${bpm} BPM`);
+        console.log(`[BeatDetector] First bar: ${firstBarStartTime}s, Last 16 bars start: ${last16BarsStartTime}s, End: ${lastBarEndTime}s`);
 
         return {
             bpm,
             offset,
             firstBarStartTime,
+            lastBarStartTime,
             lastBarEndTime,
-            last16BarsStartTime, // Keep for compatibility
-            last8BarsStartTime,  // NEW: 8-bar transition point
+            last16BarsStartTime,  // Changed from 8 to 16 bars
             duration
         };
     }

@@ -4,6 +4,7 @@ import { Mesh, Color, MathUtils } from 'three';
 import { Text, MeshDistortMaterial } from '@react-three/drei';
 import { useStore } from '../store/useStore';
 import { djEngine } from '../audio/DJEngine';
+import { VolumeKnob } from './VolumeKnob';
 
 // Magma gradient params (dark red center -> bright orange/yellow edges)
 const MAGMA_PARAMS = {
@@ -83,12 +84,60 @@ export function Sun() {
 
             const mat = meshRef.current.material as any;
             if (mat) {
-                // Default: Magma Red/Orange. Transition: Blue/White
-                const targetColor = isTrans ? new Color('#0088ff') : new Color(params.colorA);
-                const targetEmissive = isTrans ? new Color('#00ffff') : new Color(params.emissive);
+                const time = state.clock.elapsedTime;
 
-                mat.color.lerp(targetColor, delta * 2);
-                mat.emissive.lerp(targetEmissive, delta * 2);
+                if (isTrans) {
+                    // Transition: Blue/White/Cyan morphing
+                    const targetColor = new Color('#0088ff');
+                    const targetEmissive = new Color('#00ffff');
+                    mat.color.lerp(targetColor, delta * 2);
+                    mat.emissive.lerp(targetEmissive, delta * 2);
+                } else {
+                    // Normal: Hot lava morphing colors
+                    // Create dynamic lava colors that morph between:
+                    // Deep red -> Orange -> Yellow -> Bright orange -> Deep red
+                    const cycle = Math.sin(time * 0.5) * 0.5 + 0.5; // 0 to 1
+                    const beatPulse = level * 0.5; // Audio reactive
+
+                    // Color cycling through lava spectrum
+                    let r, g, b;
+                    if (cycle < 0.33) {
+                        // Deep red to orange
+                        const t = cycle / 0.33;
+                        r = 0.1 + t * 0.9; // Dark red to bright
+                        g = t * 0.4; // Add orange
+                        b = 0.0;
+                    } else if (cycle < 0.66) {
+                        // Orange to yellow
+                        const t = (cycle - 0.33) / 0.33;
+                        r = 1.0;
+                        g = 0.4 + t * 0.6; // Orange to yellow
+                        b = 0.0;
+                    } else {
+                        // Yellow back to deep red
+                        const t = (cycle - 0.66) / 0.34;
+                        r = 1.0 - t * 0.9;
+                        g = 1.0 - t * 1.0;
+                        b = 0.0;
+                    }
+
+                    // Add beat reactivity
+                    r = Math.min(1, r + beatPulse);
+                    g = Math.min(1, g + beatPulse * 0.5);
+
+                    const lavaColor = new Color(r, g, b);
+
+                    // Emissive also morphs for glowing lava effect
+                    const emissiveIntensity = 6 + (Math.sin(time * 2) * 2) + (level * 4);
+                    const emissiveR = 1.0;
+                    const emissiveG = 0.3 + (Math.sin(time * 1.5) * 0.3);
+                    const emissiveB = 0.0;
+                    const lavaEmissive = new Color(emissiveR, emissiveG, emissiveB);
+
+                    mat.color.lerp(lavaColor, delta * 3);
+                    mat.emissive.lerp(lavaEmissive, delta * 3);
+                    mat.emissiveIntensity = emissiveIntensity;
+                }
             }
         }
     });
@@ -116,6 +165,9 @@ export function Sun() {
             </mesh>
 
             <SunRaysSmart color={isTransitioningRef.current ? '#00ffff' : params.colorB} />
+
+            {/* Volume Knob in the center */}
+            <VolumeKnob />
 
             {/* Track Info Text (Artist Only) */}
 
